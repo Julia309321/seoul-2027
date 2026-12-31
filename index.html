@@ -24,6 +24,38 @@
     .star-active {
       color: #f59e0b !important;
     }
+    /* Vector map zone interaction */
+    .zone-area {
+      cursor: pointer;
+      transition: fill-opacity 0.15s ease, stroke-width 0.15s ease;
+    }
+    .zone-area:hover {
+      fill-opacity: 0.9;
+    }
+    .zone-pin-label {
+      font-size: 11px;
+      font-weight: 700;
+      fill: #0f172a;
+      paint-order: stroke;
+      stroke: #ffffff;
+      stroke-width: 3px;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+    .station-label {
+      font-size: 9.5px;
+      font-weight: 600;
+      fill: #1e293b;
+      paint-order: stroke;
+      stroke: #ffffff;
+      stroke-width: 2.6px;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+    .station-dot {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
     /* Vertical timeline rail matching screenshot reference */
     .timeline-list {
       position: relative;
@@ -88,6 +120,9 @@
         <button type="button" data-tab="places" class="nav-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 whitespace-nowrap transition">
           <span>🍽</span><span>美食與地點清單</span>
           <span id="navPlacesCount" class="px-1.5 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-700 font-semibold">91</span>
+        </button>
+        <button type="button" data-tab="map" class="nav-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 whitespace-nowrap transition">
+          <span>🗺</span><span>區域地圖</span>
         </button>
         <button type="button" data-tab="packing" class="nav-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 whitespace-nowrap transition">
           <span>🧳</span><span>打包清單</span>
@@ -279,70 +314,207 @@
       <div id="extraDaysGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
+    <!-- Tab: 區域地圖 (Zero external tiles, no watermark) -->
+    <section id="panel-map" class="tab-panel space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">首爾區域地圖（6 大分區・自製向量底圖）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">點選分區可跳轉篩選；點選地鐵站可複製站名或快速搜尋附近地點</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="toggleSubwayBtn" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 transition">
+              🚇 常用地鐵站：顯示中
+            </button>
+            <span class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">景福宮／安國 已與 明洞／乙支路 分開</span>
+          </div>
+        </div>
+
+        <!-- Subway line legend -->
+        <div id="subwayLegend" class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+          <span class="font-semibold text-slate-700 mr-1">地鐵線色：</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#00a84f] inline-block"></i>2號線</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#ef7c1c] inline-block"></i>3號線</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#00a5de] inline-block"></i>4號線</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#996cac] inline-block"></i>5號線</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#cd7c2f] inline-block"></i>6號線</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#77c4a3] inline-block"></i>京義中央</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#f5a200] inline-block"></i>水仁盆唐</span>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden shadow-inner">
+          <svg id="seoulVectorMap" viewBox="0 0 860 460" class="w-full h-auto block select-none" role="img" aria-label="首爾 6 大分區與常用地鐵站向量地圖">
+            <defs>
+              <linearGradient id="mapBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f8fafc" />
+                <stop offset="100%" stop-color="#eef2f6" />
+              </linearGradient>
+              <linearGradient id="hanRiverGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.85" />
+                <stop offset="50%" stop-color="#60a5fa" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.85" />
+              </linearGradient>
+              <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+                <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08" />
+              </filter>
+            </defs>
+
+            <!-- Base & subtle contour lines -->
+            <rect x="0" y="0" width="860" height="460" fill="url(#mapBgGrad)" />
+            <g stroke="#e2e8f0" stroke-width="1" fill="none" opacity="0.7">
+              <path d="M40,95 Q240,55 460,80 T820,105" />
+              <path d="M20,195 Q260,165 510,190 T840,210" />
+              <path d="M30,360 Q280,335 520,365 T830,385" />
+            </g>
+
+            <!-- Compass & direction hint -->
+            <g transform="translate(808, 42)">
+              <circle cx="0" cy="0" r="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+              <polygon points="0,-12 4,0 0,-3 -4,0" fill="#4f46e5" />
+              <text x="0" y="11" text-anchor="middle" font-size="9" font-weight="800" fill="#334155">N</text>
+            </g>
+            <text x="22" y="32" font-size="11.5" font-weight="700" fill="#64748b">← 往仁川機場 / 金浦機場（N6701 深夜巴士）</text>
+
+            <!-- Han River curve + bridges -->
+            <path d="M0,282 C165,264 300,312 455,298 C605,284 720,252 860,268" fill="none" stroke="url(#hanRiverGrad)" stroke-width="28" stroke-linecap="round" />
+            <path d="M0,282 C165,264 300,312 455,298 C605,284 720,252 860,268" fill="none" stroke="#eff6ff" stroke-width="2" stroke-dasharray="7 7" />
+            <g stroke="#94a3b8" stroke-width="2" opacity="0.65">
+              <line x1="175" y1="262" x2="182" y2="296" />
+              <line x1="388" y1="286" x2="394" y2="320" />
+              <line x1="565" y1="274" x2="572" y2="310" />
+              <line x1="652" y1="262" x2="660" y2="300" />
+            </g>
+            <text x="738" y="295" font-size="11" font-weight="800" fill="#1e3a8a" letter-spacing="0.5">漢江 HAN RIVER</text>
+
+            <!-- Subtle subway trunk lines -->
+            <g id="subwayLinesLayer" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <!-- White casing for crisp separation over map background -->
+              <g stroke="#ffffff" stroke-width="5.2" opacity="0.72">
+                <!-- Line 2 (Green) smooth corridor: Hongdae -> Euljiro -> DDP -> Seongsu -> Gangnam -->
+                <path d="M170,215 L278,215 Q292,215 292,222 L525,222 Q565,222 578,222 L678,222 Q725,222 738,255 L746,320 Q754,392 700,392 L632,392" />
+                <!-- Line 3 (Orange) smooth corridor: Gyeongbokgung -> Anguk -> Euljiro 3-ga -> Sinsa -> Apgujeong -->
+                <path d="M355,128 L422,126 Q428,126 428,162 L428,222 Q428,255 462,285 L545,362 L618,352" />
+                <!-- Line 4 (Blue) smooth corridor: Myeongdong -> Seoul Station -> Yongsan -->
+                <path d="M422,126 L422,202 Q422,244 392,244 L332,248 Q318,248 318,295 L318,355 L338,355" />
+                <!-- Line 5 (Purple) smooth corridor: Mangwon -> Gwanghwamun -> Jongno/Euljiro -> Dongdaemun -->
+                <path d="M112,222 L278,222 Q292,222 292,186 Q292,162 325,162 L365,162 L525,222" />
+              </g>
+              <!-- Colored subway lines -->
+              <g opacity="0.82">
+                <!-- Line 2 (2號線) -->
+                <path d="M170,215 L278,215 Q292,215 292,222 L525,222 Q565,222 578,222 L678,222 Q725,222 738,255 L746,320 Q754,392 700,392 L632,392" stroke="#00a84f" stroke-width="2.6" />
+                <!-- Line 3 (3號線) -->
+                <path d="M355,128 L422,126 Q428,126 428,162 L428,222 Q428,255 462,285 L545,362 L618,352" stroke="#ef7c1c" stroke-width="2.4" />
+                <!-- Line 4 (4號線) -->
+                <path d="M422,126 L422,202 Q422,244 392,244 L332,248 Q318,248 318,295 L318,355 L338,355" stroke="#00a5de" stroke-width="2.4" />
+                <!-- Line 5 (5號線) -->
+                <path d="M112,222 L278,222 Q292,222 292,186 Q292,162 325,162 L365,162 L525,222" stroke="#996cac" stroke-width="2.4" />
+              </g>
+            </g>
+
+            <!-- Zone polygons with organic rounded contours -->
+            <g filter="url(#softShadow)">
+              <!-- Soft bubble/pill zone contours matching hand-drawn feel -->
+              <!-- Zone 1: 弘大/延南/望遠 -->
+              <rect class="zone-area" data-region="弘大/延南/望遠" x="72" y="156" width="188" height="94" rx="47" fill="#fef3c7" fill-opacity="0.84" stroke="#d97706" stroke-width="2.2" />
+              <!-- Zone 2: 景福宮/安國/北村 -->
+              <rect class="zone-area" data-region="景福宮/安國/北村" x="286" y="72" width="188" height="84" rx="42" fill="#e0e7ff" fill-opacity="0.84" stroke="#4338ca" stroke-width="2.2" />
+              <!-- Zone 3: 明洞/乙支路/東大門 -->
+              <rect class="zone-area" data-region="明洞/乙支路/東大門" x="292" y="176" width="268" height="74" rx="37" fill="#e0f2fe" fill-opacity="0.86" stroke="#0284c7" stroke-width="2.2" />
+              <!-- Zone 4: 聖水/首爾林 -->
+              <rect class="zone-area" data-region="聖水/首爾林" x="582" y="148" width="194" height="92" rx="46" fill="#dcfce7" fill-opacity="0.86" stroke="#15803d" stroke-width="2.2" />
+              <!-- Zone 5: 龍山/梨泰院 -->
+              <rect class="zone-area" data-region="龍山/梨泰院" x="286" y="336" width="196" height="66" rx="33" fill="#fae8ff" fill-opacity="0.84" stroke="#a21caf" stroke-width="2.2" />
+              <!-- Zone 6: 江南/新沙 -->
+              <rect class="zone-area" data-region="江南/新沙" x="504" y="342" width="228" height="74" rx="37" fill="#ffe4e6" fill-opacity="0.85" stroke="#be123c" stroke-width="2.2" />
+            </g>
+
+            <!-- Zone titles -->
+            <text x="166" y="178" text-anchor="middle" class="zone-pin-label">① 弘大・延南・望遠</text>
+            <text x="380" y="96" text-anchor="middle" class="zone-pin-label">② 景福宮・安國・北村</text>
+            <text x="426" y="196" text-anchor="middle" class="zone-pin-label">③ 明洞・乙支路・東大門</text>
+            <text x="679" y="170" text-anchor="middle" class="zone-pin-label">④ 聖水洞・首爾林</text>
+            <text x="384" y="352" text-anchor="middle" class="zone-pin-label">⑤ 龍山・梨泰院・漢南</text>
+            <text x="618" y="405" text-anchor="middle" class="zone-pin-label">⑥ 江南・新沙・狎鷗亭</text>
+
+            <!-- 主要地鐵站點標示層 -->
+            <g id="subwayStationsLayer"></g>
+          </svg>
+        </div>
+        <div id="mapZoneCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+    </section>
+
     <!-- Tab 3: 美食與地點清單 -->
-    <section id="panel-places" class="tab-panel space-y-4">
+    <section id="panel-places" class="tab-panel space-y-4" role="tabpanel">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <div class="flex flex-col sm:flex-row gap-2.5">
-          <input id="placeSearch" type="text" placeholder="搜尋中文標註、韓文、地區或餐點備註…" class="flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <button type="button" id="starFilterBtn" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+          <input id="placeSearch" type="text" placeholder="搜尋中文標註、韓文原名、地區或餐點備註…"
+            class="flex-1 text-sm rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button id="starFilterBtn" type="button"
+            class="px-4 py-2 text-sm font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-amber-50 hover:border-amber-300 transition-colors shrink-0">
             ★ 只看必吃
           </button>
         </div>
-        <div id="regionChips" class="flex flex-wrap gap-1.5"></div>
-        <div id="typeChips" class="flex flex-wrap gap-1.5"></div>
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-semibold text-slate-500">地區篩選</p>
+          <div id="regionChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-semibold text-slate-500">類型篩選</p>
+          <div id="typeChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
       </div>
-
-      <div id="placesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="placesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
     </section>
 
     <!-- Tab 4: 打包清單 -->
-    <section id="panel-packing" class="tab-panel space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+    <section id="panel-packing" class="tab-panel space-y-4" role="tabpanel">
+      <!-- 1. 最終極簡打包分配表 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm overflow-x-auto">
         <h2 class="text-base font-bold text-slate-900 mb-3">1. 最終極簡打包分配表</h2>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 text-slate-600 bg-slate-50">
-                <th class="py-2.5 px-3 font-semibold">層次</th>
-                <th class="py-2.5 px-3 font-semibold">出發當天穿在身上 (1/29 搭機)</th>
-                <th class="py-2.5 px-3 font-semibold">行李箱內打包</th>
-                <th class="py-2.5 px-3 font-semibold">韓國當地採買補給</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 text-slate-700">
-              <tr>
-                <td class="py-2.5 px-3 font-semibold align-top whitespace-nowrap">貼身層</td>
-                <td class="py-2.5 px-3 align-top">發熱衣1件</td>
-                <td class="py-2.5 px-3 align-top">發熱衣 1～2 件</td>
-                <td class="py-2.5 px-3 align-top">韓國大創 (Daiso) 買 1～2 件 (每件約 3,000～5,000 韓元，非常便宜好穿)</td>
-              </tr>
-              <tr>
-                <td class="py-2.5 px-3 font-semibold align-top whitespace-nowrap">中層上衣</td>
-                <td class="py-2.5 px-3 align-top">大學T 1件 (體積最大的直接穿身上，機上也好睡)</td>
-                <td class="py-2.5 px-3 align-top">針織衫 2 件 (好摺疊、不佔空間)</td>
-                <td class="py-2.5 px-3 align-top">視逛街戰利品決定</td>
-              </tr>
-              <tr>
-                <td class="py-2.5 px-3 font-semibold align-top whitespace-nowrap">外層外套</td>
-                <td class="py-2.5 px-3 align-top">長版羽絨外套 或 防風厚羊毛大衣 1件</td>
-                <td class="py-2.5 px-3 align-top">0 件 (完全不佔行李箱空間)</td>
-                <td class="py-2.5 px-3 align-top">—</td>
-              </tr>
-              <tr>
-                <td class="py-2.5 px-3 font-semibold align-top whitespace-nowrap">下身</td>
-                <td class="py-2.5 px-3 align-top">長褲 1件</td>
-                <td class="py-2.5 px-3 align-top">長褲 1～2 件 + 貼身內搭褲 2 件</td>
-                <td class="py-2.5 px-3 align-top">—</td>
-              </tr>
-              <tr>
-                <td class="py-2.5 px-3 font-semibold align-top whitespace-nowrap">配件</td>
-                <td class="py-2.5 px-3 align-top">圍巾 (放隨身包，機上可當小被子或靠枕)</td>
-                <td class="py-2.5 px-3 align-top">毛帽、觸控手套、厚襪子 (4～5 雙)</td>
-                <td class="py-2.5 px-3 align-top">若缺暖暖包，大創或超商隨處可買</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[640px]">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-600">
+              <th class="py-2 pr-3 font-semibold">層次</th>
+              <th class="py-2 px-3 font-semibold">出發當天穿在身上 (1/29 搭機)</th>
+              <th class="py-2 px-3 font-semibold">行李箱內打包</th>
+              <th class="py-2 pl-3 font-semibold">韓國當地採買補給</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tr>
+              <td class="py-2.5 pr-3 font-semibold text-slate-900">貼身層</td>
+              <td class="py-2.5 px-3">發熱衣 1 件</td>
+              <td class="py-2.5 px-3">發熱衣 1～2 件</td>
+              <td class="py-2.5 pl-3">韓國大創 (Daiso) 買 1～2 件（每件約 3,000～5,000 韓元，非常便宜好穿）</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-semibold text-slate-900">中層上衣</td>
+              <td class="py-2.5 px-3">大學T 1 件（體積最大的直接穿身上，機上也好睡）</td>
+              <td class="py-2.5 px-3">針織衫 2 件（好摺疊、不佔空間）</td>
+              <td class="py-2.5 pl-3">視逛街戰利品決定</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-semibold text-slate-900">外層外套</td>
+              <td class="py-2.5 px-3">長版羽絨外套 或 防風厚羊毛大衣 1 件</td>
+              <td class="py-2.5 px-3">0 件（完全不佔行李箱空間）</td>
+              <td class="py-2.5 pl-3">—</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-semibold text-slate-900">下身</td>
+              <td class="py-2.5 px-3">長褲 1 件</td>
+              <td class="py-2.5 px-3">長褲 1～2 件 ＋ 貼身內搭褲 2 件</td>
+              <td class="py-2.5 pl-3">—</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-semibold text-slate-900">配件</td>
+              <td class="py-2.5 px-3">圍巾（放隨身包，機上可當小被子或靠枕）</td>
+              <td class="py-2.5 px-3">毛帽、觸控手套、厚襪子（4～5 雙）</td>
+              <td class="py-2.5 pl-3">若缺暖暖包，大創或超商隨處可買</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <!-- Collapsible section: 緊急必辦事項 -->
@@ -546,15 +718,15 @@
     }
 
     function switchTab(tabId) {
-      state.activeTab = tabId;
-      document.querySelectorAll('.tab-panel').forEach(p => {
-        p.classList.toggle('hidden', p.id !== 'panel-' + tabId);
+      state.activeTab = tabId || 'overview';
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `panel-${state.activeTab}`);
       });
       document.querySelectorAll('.nav-tab').forEach(b => {
-        b.classList.toggle('tab-active', b.dataset.tab === tabId);
+        b.classList.toggle('tab-active', b.dataset.tab === state.activeTab);
       });
       saveState();
-      if (tabId === 'notes') renderNotesSummary();
+      if (state.activeTab === 'notes') renderNotesSummary();
     }
 
     function updateKpis() {
@@ -735,6 +907,115 @@
       `;
     }
 
+    const MAP_ZONES = [
+      { region: '弘大/延南/望遠', title: '① 弘大・延南洞・望遠', desc: '換錢、髮廊、法式吐司、望遠市場與望遠漢江日落首選' },
+      { region: '景福宮/安國/北村', title: '② 景福宮・安國・北村', desc: '古蹟散步、美術館、刀削麵／麵疙瘩、蔘雞湯' },
+      { region: '明洞/乙支路/東大門', title: '③ 明洞・乙支路・東大門', desc: '住宿、換錢、廣藏／南大門市場、生魚片與宵夜' },
+      { region: '聖水/首爾林', title: '④ 聖水洞・首爾林', desc: '咖啡廳、選物、醬蟹與鄰近新堂／黃鶴／清涼里' },
+      { region: '龍山/梨泰院', title: '⑤ 龍山・梨泰院・漢南洞', desc: '博物館、南山、HYBE 與二村漢江次選' },
+      { region: '江南/新沙', title: '⑥ 江南・新沙・狎鷗亭', desc: '烤肉、冷麵、醬蟹與餐館' }
+    ];
+
+    // 常用地鐵站（座標對應 viewBox 860x460）
+    const SUBWAY_STATIONS = [
+      { name: '弘大入口', x: 170, y: 215, color: '#00a84f', region: '弘大/延南/望遠' },
+      { name: '望遠站', x: 112, y: 222, color: '#996cac', region: '弘大/延南/望遠' },
+      { name: '景福宮', x: 355, y: 128, color: '#ef7c1c', region: '景福宮/安國/北村' },
+      { name: '安國站', x: 422, y: 126, color: '#ef7c1c', region: '景福宮/安國/北村' },
+      { name: '光化門', x: 365, y: 162, color: '#996cac', region: '明洞/乙支路/東大門' },
+      { name: '乙支路入口', x: 382, y: 218, color: '#00a84f', region: '明洞/乙支路/東大門' },
+      { name: '乙支路3街', x: 428, y: 222, color: '#00a84f', region: '明洞/乙支路/東大門' },
+      { name: '明洞站', x: 392, y: 244, color: '#00a5de', region: '明洞/乙支路/東大門' },
+      { name: '東大門歷史文化公園', x: 525, y: 222, color: '#00a84f', region: '明洞/乙支路/東大門' },
+      { name: '首爾站', x: 332, y: 248, color: '#00a5de', region: '明洞/乙支路/東大門' },
+      { name: '聖水站', x: 678, y: 222, color: '#00a84f', region: '聖水/首爾林' },
+      { name: '首爾林站', x: 625, y: 238, color: '#f5a200', region: '聖水/首爾林' },
+      { name: '龍山站', x: 338, y: 355, color: '#00a5de', region: '龍山/梨泰院' },
+      { name: '梨泰院站', x: 432, y: 362, color: '#cd7c2f', region: '龍山/梨泰院' },
+      { name: '新沙站', x: 545, y: 362, color: '#ef7c1c', region: '江南/新沙' },
+      { name: '狎鷗亭', x: 618, y: 352, color: '#ef7c1c', region: '江南/新沙' },
+      { name: '江南站', x: 632, y: 392, color: '#00a84f', region: '江南/新沙' }
+    ];
+
+    let showSubwayStations = true;
+
+    function renderSubwayLayer() {
+      const linesEl = document.getElementById('subwayLinesLayer');
+      const stationsEl = document.getElementById('subwayStationsLayer');
+      const legendEl = document.getElementById('subwayLegend');
+      const toggleBtn = document.getElementById('toggleSubwayBtn');
+      if (!linesEl || !stationsEl) return;
+
+      linesEl.classList.toggle('hidden', !showSubwayStations);
+      stationsEl.classList.toggle('hidden', !showSubwayStations);
+      if (legendEl) legendEl.classList.toggle('hidden', !showSubwayStations);
+      if (toggleBtn) {
+        toggleBtn.textContent = showSubwayStations ? '🚇 常用地鐵站：顯示中' : '🚇 常用地鐵站：已隱藏';
+      }
+
+      stationsEl.innerHTML = SUBWAY_STATIONS.map(st => `
+        <g class="station-dot" data-station="${escapeHtml(st.name)}" data-region="${escapeHtml(st.region)}" transform="translate(${st.x}, ${st.y})">
+          <circle r="5.5" fill="#ffffff" stroke="${st.color}" stroke-width="2.5" />
+          <text x="8" y="3.5" class="station-label">${escapeHtml(st.name)}</text>
+        </g>
+      `).join('');
+
+      stationsEl.querySelectorAll('.station-dot').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const name = el.dataset.station;
+          const region = el.dataset.region;
+          copyText(name + '站', `已複製「${name}站」`);
+          selectedRegion = region;
+          selectedType = '全部';
+          starOnly = false;
+          document.getElementById('placeSearch').value = '';
+          renderFilterChips();
+          renderPlaces();
+        });
+      });
+    }
+
+    function renderMapZones() {
+      renderSubwayLayer();
+      const container = document.getElementById('mapZoneCards');
+      if (!container) return;
+      container.innerHTML = MAP_ZONES.map(z => {
+        const count = PLACES.filter(p => p.region === z.region).length;
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-slate-900">${escapeHtml(z.title)}</h3>
+                <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">${count} 筆</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">${escapeHtml(z.desc)}</p>
+            </div>
+            <button type="button" data-jump-region="${escapeHtml(z.region)}" class="jump-region-btn mt-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:border-indigo-200 text-xs font-medium text-indigo-700 text-left transition">
+              查看此區地點 →
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const jumpToRegion = (region) => {
+        selectedRegion = region;
+        selectedType = '全部';
+        starOnly = false;
+        renderFilterChips();
+        renderPlaces();
+        switchTab('places');
+      };
+
+      container.querySelectorAll('.jump-region-btn').forEach(btn => {
+        btn.addEventListener('click', () => jumpToRegion(btn.dataset.jumpRegion));
+      });
+
+      document.querySelectorAll('#seoulVectorMap .zone-area').forEach(area => {
+        area.addEventListener('click', () => jumpToRegion(area.dataset.region));
+      });
+    }
+
     function copyText(text, toastMsg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast(toastMsg)).catch(() => fallbackCopy(text, toastMsg));
@@ -763,51 +1044,74 @@
     }
 
     // Event bindings
+    const placeSearchEl = document.getElementById('placeSearch');
+    if (placeSearchEl) {
+      placeSearchEl.addEventListener('input', renderPlaces);
+    }
+    const starFilterBtnEl = document.getElementById('starFilterBtn');
+    if (starFilterBtnEl) {
+      starFilterBtnEl.addEventListener('click', () => {
+        starOnly = !starOnly;
+        starFilterBtnEl.classList.toggle('bg-amber-50', starOnly);
+        starFilterBtnEl.classList.toggle('border-amber-300', starOnly);
+        starFilterBtnEl.classList.toggle('text-amber-700', starOnly);
+        renderPlaces();
+      });
+    }
+
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    document.getElementById('copyHotelBtn').addEventListener('click', () => {
-      copyText('서울 중구 을지로3가 291-45', '已複製住宿地址');
-    });
+    const copyHotelBtnEl = document.getElementById('copyHotelBtn');
+    if (copyHotelBtnEl) {
+      copyHotelBtnEl.addEventListener('click', () => {
+        copyText('서울 중구 을지로3가 291-45', '已複製住宿地址');
+      });
+    }
 
-    document.getElementById('placeSearch').addEventListener('input', renderPlaces);
-    document.getElementById('starFilterBtn').addEventListener('click', () => {
-      starOnly = !starOnly;
-      document.getElementById('starFilterBtn').classList.toggle('bg-amber-50', starOnly);
-      document.getElementById('starFilterBtn').classList.toggle('border-amber-300', starOnly);
-      document.getElementById('starFilterBtn').classList.toggle('text-amber-700', starOnly);
-      renderPlaces();
-    });
+    const toggleSubwayBtn = document.getElementById('toggleSubwayBtn');
+    if (toggleSubwayBtn) {
+      toggleSubwayBtn.addEventListener('click', () => {
+        showSubwayStations = !showSubwayStations;
+        renderSubwayLayer();
+      });
+    }
 
     const notesTa = document.getElementById('notesTextarea');
-    notesTa.value = state.notes;
-    notesTa.addEventListener('input', () => {
-      state.notes = notesTa.value;
-      saveState();
-    });
+    if (notesTa) {
+      notesTa.value = state.notes;
+      notesTa.addEventListener('input', () => {
+        state.notes = notesTa.value;
+        saveState();
+      });
+    }
 
-    document.getElementById('clearDataBtn').addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      const fresh = defaultState();
-      Object.assign(state, fresh);
-      notesTa.value = '';
-      selectedRegion = '全部';
-      selectedType = '全部';
-      starOnly = false;
-      renderExtraDays();
-      renderFilterChips();
-      renderPlaces();
-      renderPacking();
-      renderNotesSummary();
-      updateKpis();
-      switchTab('overview');
-      showToast('已清除個人紀錄');
-    });
+    const clearDataBtnEl = document.getElementById('clearDataBtn');
+    if (clearDataBtnEl) {
+      clearDataBtnEl.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        const fresh = defaultState();
+        Object.assign(state, fresh);
+        if (notesTa) notesTa.value = '';
+        selectedRegion = '全部';
+        selectedType = '全部';
+        starOnly = false;
+        renderExtraDays();
+        renderFilterChips();
+        renderPlaces();
+        renderPacking();
+        renderNotesSummary();
+        updateKpis();
+        switchTab('overview');
+        showToast('已清除個人紀錄');
+      });
+    }
 
     // Initial render
     function initApp() {
       renderExtraDays();
+      renderMapZones();
       renderFilterChips();
       renderPlaces();
       renderPacking();
