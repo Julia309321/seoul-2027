@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 首爾冬日之旅</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            mist: {
+              50: '#f5f8fb',
+              100: '#E8F0F7',
+              200: '#d4e2ef',
+              300: '#b3cbe0',
+              500: '#6284a3',
+              600: '#4A6B8A',
+              700: '#3a556e',
+              800: '#273b4f',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans TC', system-ui, sans-serif;
+      background-color: #E8F0F7;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .pack-checkbox:checked + div .pack-title {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+    .pack-checkbox:checked + div .pack-desc {
+      color: #cbd5e1;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 50;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頁首 -->
+  <header class="bg-white border-b border-mist-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 pt-4 pb-2.5 sm:pt-5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-mist-100 text-mist-600 flex items-center justify-center shrink-0">
+            <i data-lucide="snowflake" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-mist-800">2027 首爾冬日之旅</h1>
+            <p class="text-xs text-mist-600">2027/1/29 – 2/5 • 共 2 人同行</p>
+          </div>
+        </div>
+        <span class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-mist-600 bg-mist-50 border border-mist-200 px-2.5 py-1 rounded-full">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Tripstay 明洞
+        </span>
+      </div>
+    </div>
+
+    <!-- 5-Tab 導覽列 -->
+    <nav class="max-w-4xl mx-auto px-2 sm:px-4" aria-label="主要導覽">
+      <div class="flex overflow-x-auto no-scrollbar gap-1 sm:gap-2" role="tablist">
+        <button data-tab="overview" role="tab" aria-selected="true"
+          class="tab-btn active flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 border-mist-600 text-mist-800 transition-colors">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>總覽</span>
+        </button>
+        <button data-tab="itinerary" role="tab" aria-selected="false"
+          class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 border-transparent text-slate-500 hover:text-mist-800 transition-colors">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>每日行程</span>
+        </button>
+        <button data-tab="dining" role="tab" aria-selected="false"
+          class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 border-transparent text-slate-500 hover:text-mist-800 transition-colors">
+          <i data-lucide="utensils" class="w-4 h-4"></i>
+          <span>美食清單</span>
+        </button>
+        <button data-tab="packing" role="tab" aria-selected="false"
+          class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 border-transparent text-slate-500 hover:text-mist-800 transition-colors">
+          <i data-lucide="briefcase" class="w-4 h-4"></i>
+          <span>打包清單</span>
+        </button>
+        <button data-tab="notes" role="tab" aria-selected="false"
+          class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 border-transparent text-slate-500 hover:text-mist-800 transition-colors">
+          <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+          <span>備忘錄</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 主要內容 -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8 space-y-6">
+
+    <!-- ==================== Tab 1: 總覽 ==================== -->
+    <section id="tab-overview" class="tab-panel active space-y-4" role="tabpanel">
+      <!-- 旅程摘要卡片 -->
+      <div class="bg-white rounded-2xl border border-mist-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-base font-bold text-mist-800 flex items-center gap-2">
+            <i data-lucide="plane" class="w-4 h-4 text-mist-600"></i> 旅程總覽與航班
+          </h2>
+          <span class="text-xs font-medium bg-mist-100 text-mist-700 px-2.5 py-1 rounded-full">
+            8 天 7 夜 • 共 2 人同行
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl bg-mist-50 border border-mist-100 p-4">
+            <p class="text-xs font-medium text-mist-600 mb-1">去程航班 • 1/29 (週五)</p>
+            <p class="text-base font-bold text-mist-800">台灣虎航 IT602</p>
+            <p class="text-xs text-slate-500 mt-1">飛往首爾仁川機場 (ICN)</p>
+          </div>
+          <div class="rounded-xl bg-mist-50 border border-mist-100 p-4">
+            <p class="text-xs font-medium text-mist-600 mb-1">回程航班 • 2/5 (週五)</p>
+            <p class="text-base font-bold text-mist-800">台灣虎航 IT603</p>
+            <p class="text-xs text-slate-500 mt-1">自首爾返抵台灣</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 住宿與機場交通 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-mist-200 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-base font-bold text-mist-800 flex items-center gap-2 mb-2">
+              <i data-lucide="bed-double" class="w-4 h-4 text-mist-600"></i> 住宿地點
+            </h2>
+            <p class="text-sm font-semibold text-slate-800">Tripstay 明洞</p>
+            <p class="text-xs text-slate-500 mt-0.5">Tripstay Myeongdong</p>
+          </div>
+          <button onclick="copyText('Tripstay Myeongdong')"
+            class="mt-4 inline-flex items-center justify-center gap-1.5 w-full py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製住宿名稱
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-mist-200 p-5 shadow-sm">
+          <h2 class="text-base font-bold text-mist-800 flex items-center gap-2 mb-2">
+            <i data-lucide="bus" class="w-4 h-4 text-mist-600"></i> 1/29 深夜機場交通
+          </h2>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            落地後搭乘深夜機場巴士 <span class="font-bold text-mist-700">N6701</span> 到市區（<span class="font-semibold">乙支路入口站</span>），再步行前往 Tripstay 明洞辦理入住。
+          </p>
+        </div>
+      </div>
+
+      <!-- 行李分配策略 -->
+      <div class="bg-white rounded-2xl border border-mist-200 p-5 sm:p-6 shadow-sm">
+        <h2 class="text-base font-bold text-mist-800 flex items-center gap-2 mb-3">
+          <i data-lucide="luggage" class="w-4 h-4 text-mist-600"></i> 行李分配策略（兩人共用）
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl border border-mist-200 bg-mist-50/70 p-4">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-semibold text-mist-700">去程共用</span>
+              <span class="text-sm font-bold text-mist-800 bg-white px-2.5 py-0.5 rounded-full border border-mist-200">15 KG</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              朋友帶大行李箱，我帶虎航可登機的登機箱，直接「<span class="font-semibold text-mist-800">箱裝箱</span>」塞在朋友的大箱內。
+            </p>
+          </div>
+          <div class="rounded-xl border border-mist-200 bg-mist-50/70 p-4">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-semibold text-mist-700">回程共用</span>
+              <span class="text-sm font-bold text-mist-800 bg-white px-2.5 py-0.5 rounded-full border border-mist-200">30 KG</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              回程分開託運／帶回，把登機箱拿出來裝滿戰利品。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 2: 每日行程 ==================== -->
+    <section id="tab-itinerary" class="tab-panel space-y-4" role="tabpanel">
+      <!-- Day 1 -->
+      <article class="bg-white rounded-2xl border border-mist-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center gap-2.5 mb-4">
+          <span class="px-2.5 py-1 rounded-lg bg-mist-600 text-white text-xs font-bold">Day 1</span>
+          <div>
+            <h2 class="text-base font-bold text-mist-800">1/29 (週五)｜深夜抵達與入住</h2>
+          </div>
+        </div>
+        <ol class="relative border-l-2 border-mist-100 ml-2.5 space-y-4">
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-mist-600 border-2 border-white"></span>
+            <p class="text-sm font-semibold text-slate-800">搭乘台灣虎航 IT602 飛往首爾仁川機場</p>
+          </li>
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-mist-500 border-2 border-white"></span>
+            <p class="text-sm font-semibold text-slate-800">搭乘 N6701 深夜機場巴士至市區（乙支路入口站）</p>
+          </li>
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-mist-300 border-2 border-white"></span>
+            <p class="text-sm font-semibold text-slate-800">步行前往 Tripstay 明洞 辦理入住與休息</p>
+          </li>
+        </ol>
+      </article>
+
+      <!-- Day 2 -->
+      <article class="bg-white rounded-2xl border border-mist-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center gap-2.5 mb-4">
+          <span class="px-2.5 py-1 rounded-lg bg-mist-600 text-white text-xs font-bold">Day 2</span>
+          <div>
+            <h2 class="text-base font-bold text-mist-800">1/30 (週六)｜延南洞、弘大、望遠市場一日遊</h2>
+          </div>
+        </div>
+        <ol class="relative border-l-2 border-mist-100 ml-2.5 space-y-4">
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-mist-600 border-2 border-white"></span>
+            <p class="text-xs font-semibold text-mist-600 mb-0.5">早餐</p>
+            <p class="text-sm text-slate-800">乙支路吃熱騰騰的湯飯、海帶湯等韓式早餐 → 去明洞買外帶咖啡。</p>
+          </li>
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-mist-500 border-2 border-white"></span>
+            <p class="text-xs font-semibold text-mist-600 mb-0.5">換錢</p>
+            <p class="text-sm text-slate-800 leading-relaxed">
+              搭車至弘大入口站，在 <span class="font-semibold">MoneyBox</span> 換錢。
+            </p>
+          </li>
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-mist-500 border-2 border-white"></span>
+            <p class="text-xs font-semibold text-mist-600 mb-0.5">晨間甜點</p>
+            <p class="text-sm text-slate-800">
+              步行至 <span class="font-semibold">조앤도슨 연남본점 (Jo & Dawson)</span> 搶第一批吃法式吐司。
+            </p>
+          </li>
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-amber-500 border-2 border-white"></span>
+            <p class="text-xs font-bold text-amber-700 mb-0.5">11:00 預約剪髮</p>
+            <p class="text-sm font-semibold text-slate-800">에이메르헤어 연남 (Aimer Hair Yeonnam)</p>
+          </li>
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-mist-500 border-2 border-white"></span>
+            <p class="text-xs font-semibold text-mist-600 mb-0.5">午餐</p>
+            <p class="text-sm text-slate-800">先吃比較清淡的午餐。</p>
+          </li>
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-mist-500 border-2 border-white"></span>
+            <p class="text-xs font-semibold text-mist-600 mb-0.5">午後彈性採買＆逛街（望遠市場前或後）</p>
+            <ul class="mt-1.5 space-y-1.5 text-sm text-slate-800 leading-relaxed list-disc list-inside bg-mist-50/70 border border-mist-100 rounded-xl p-3">
+              <li><span class="font-semibold">Olive Young</span>：採買減肥保健品（避免在韓國吃太多變胖）及小包裝面膜（先在這幾天實測哪款好用，最後再大採購買回台灣）。</li>
+              <li><span class="font-semibold">大創 (Daiso)</span>：買 1～2 件發熱衣（每件約 3,000～5,000 韓元）。</li>
+              <li><span class="font-semibold">望遠市場 (Mangwon Market)</span>：逛在地市場與小吃（上述採買可彈性安排在望遠市場前或後）。</li>
+            </ul>
+          </li>
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-mist-500 border-2 border-white"></span>
+            <p class="text-xs font-semibold text-mist-600 mb-0.5">晚餐</p>
+            <p class="text-sm text-slate-800">安排比較 heavy 的<span class="font-semibold">牛腸或烤肉</span>。</p>
+          </li>
+          <li class="pl-5 relative">
+            <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-mist-800 border-2 border-white"></span>
+            <p class="text-xs font-semibold text-mist-600 mb-1">夜間／微醺續攤（二選一）</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+              <div class="rounded-lg bg-mist-50 border border-mist-100 p-2.5">
+                <span class="font-bold text-mist-800">選項 A：</span>去酒吧 <span class="font-semibold">어떤날</span> 小酌。
+              </div>
+              <div class="rounded-lg bg-mist-50 border border-mist-100 p-2.5">
+                <span class="font-bold text-mist-800">選項 B：</span>回<span class="font-semibold">乙支路 3 街</span>附近，體驗晚上上班族喝酒配下酒菜的布帳馬車／路邊攤氛圍。
+              </div>
+            </div>
+          </li>
+        </ol>
+      </article>
+
+      <!-- Day 3 - Day 8 空白卡片 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="bg-white/90 rounded-2xl border border-dashed border-mist-300 p-4">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded bg-mist-100 text-mist-700 text-xs font-semibold">Day 3</span>
+            <span class="text-sm font-medium text-mist-800">1/31 (週日)</span>
+          </div>
+          <p class="text-xs text-slate-400">待補充行程</p>
+        </div>
+        <div class="bg-white/90 rounded-2xl border border-dashed border-mist-300 p-4">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded bg-mist-100 text-mist-700 text-xs font-semibold">Day 4</span>
+            <span class="text-sm font-medium text-mist-800">2/1 (週一)</span>
+          </div>
+          <p class="text-xs text-slate-400">待補充行程</p>
+        </div>
+        <div class="bg-white/90 rounded-2xl border border-dashed border-mist-300 p-4">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded bg-mist-100 text-mist-700 text-xs font-semibold">Day 5</span>
+            <span class="text-sm font-medium text-mist-800">2/2 (週二)</span>
+          </div>
+          <p class="text-xs text-slate-400">待補充行程</p>
+        </div>
+        <div class="bg-white/90 rounded-2xl border border-dashed border-mist-300 p-4">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded bg-mist-100 text-mist-700 text-xs font-semibold">Day 6</span>
+            <span class="text-sm font-medium text-mist-800">2/3 (週三)</span>
+          </div>
+          <p class="text-xs text-slate-400">待補充行程</p>
+        </div>
+        <div class="bg-white/90 rounded-2xl border border-dashed border-mist-300 p-4">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded bg-mist-100 text-mist-700 text-xs font-semibold">Day 7</span>
+            <span class="text-sm font-medium text-mist-800">2/4 (週四)</span>
+          </div>
+          <p class="text-xs text-slate-400">待補充行程</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-mist-200 p-4 shadow-sm">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded bg-mist-600 text-white text-xs font-semibold">Day 8</span>
+            <span class="text-sm font-bold text-mist-800">2/5 (週五)</span>
+          </div>
+          <p class="text-xs text-slate-600">回程搭乘 <span class="font-semibold">台灣虎航 IT603</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 3: 美食清單 ==================== -->
+    <section id="tab-dining" class="tab-panel space-y-5" role="tabpanel">
+      <!-- 篩選列 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button data-filter="all" class="filter-btn active px-3.5 py-1.5 rounded-full text-xs font-medium bg-mist-600 text-white transition-colors">全部</button>
+        <button data-filter="food" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-white text-mist-700 border border-mist-200 hover:bg-mist-50 transition-colors">美食與酒吧</button>
+        <button data-filter="spot" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-white text-mist-700 border border-mist-200 hover:bg-mist-50 transition-colors">預約與採買</button>
+      </div>
+
+      <!-- 清單卡片容器 -->
+      <div id="spots-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- 美食與酒吧 -->
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="food">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">深夜餐酒館</span>
+              <span class="text-[11px] text-slate-400">Day 1 備案</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">주도락 을지로점</h3>
+            <p class="text-xs text-slate-500 mt-0.5">現代融合韓式餐酒館，週五營業至 03:00</p>
+          </div>
+          <button onclick="copyText('주도락 을지로점')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文搜 Naver Map
+          </button>
+        </div>
+
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="food">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">甜點 / 晨間</span>
+              <span class="text-[11px] text-slate-400">Day 2</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">조앤도슨 연남본점</h3>
+            <p class="text-xs text-slate-500 mt-0.5">延南洞法式吐司，搶第一批</p>
+          </div>
+          <button onclick="copyText('조앤도슨 연남본점')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文搜 Naver Map
+          </button>
+        </div>
+
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="food">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">酒吧</span>
+              <span class="text-[11px] text-slate-400">Day 2 續攤 A</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">어떤날</h3>
+            <p class="text-xs text-slate-500 mt-0.5">延南洞／弘大周邊酒吧</p>
+          </div>
+          <button onclick="copyText('어떤날')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文搜 Naver Map
+          </button>
+        </div>
+
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="food">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">早餐</span>
+              <span class="text-[11px] text-slate-400">Day 2</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">乙支路早餐</h3>
+            <p class="text-xs text-slate-500 mt-0.5">湯飯、海帶湯等熱食</p>
+          </div>
+          <button onclick="copyText('을지로 해장국')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文 (을지로 해장국)
+          </button>
+        </div>
+
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="food">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">咖啡</span>
+              <span class="text-[11px] text-slate-400">Day 2</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">明洞外帶咖啡</h3>
+            <p class="text-xs text-slate-500 mt-0.5">出發前往弘大前外帶</p>
+          </div>
+          <button onclick="copyText('명동 카페')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文 (명동 카페)
+          </button>
+        </div>
+
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="food">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">午餐 / 小吃</span>
+              <span class="text-[11px] text-slate-400">Day 2</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">望遠市場</h3>
+            <p class="text-xs text-slate-500 mt-0.5">逛傳統市場、吃小吃</p>
+          </div>
+          <button onclick="copyText('망원시장')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文 (망원시장)
+          </button>
+        </div>
+
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="food">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">晚餐</span>
+              <span class="text-[11px] text-slate-400">Day 2</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">延南洞／弘大牛腸或烤肉</h3>
+            <p class="text-xs text-slate-500 mt-0.5">較 heavy 的晚餐選擇</p>
+          </div>
+          <button onclick="copyText('홍대 곱창')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文 (홍대 곱창)
+          </button>
+        </div>
+
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="food">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">宵夜 / 下酒菜</span>
+              <span class="text-[11px] text-slate-400">Day 2 續攤 B</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">乙支路 3 街布帳馬車／路邊攤</h3>
+            <p class="text-xs text-slate-500 mt-0.5">上班族晚上喝酒配下酒菜氛圍</p>
+          </div>
+          <button onclick="copyText('을지로3가 노가리골목')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文 (을지로3가 노가리골목)
+          </button>
+        </div>
+
+        <!-- 預約與採買 -->
+        <div class="spot-card bg-white rounded-2xl border border-amber-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="spot">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">預約剪髮</span>
+              <span class="text-[11px] text-amber-700 font-medium">1/30 11:00</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">에이메르헤어 연남</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Aimer Hair Yeonnam (已預約)</p>
+          </div>
+          <button onclick="copyText('에이메르헤어 연남')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文搜 Naver Map
+          </button>
+        </div>
+
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="spot">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">換錢</span>
+              <span class="text-[11px] text-slate-400">Day 2</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">Moneybox 弘大店</h3>
+            <p class="text-xs text-slate-500 mt-0.5">弘大入口站換韓元</p>
+          </div>
+          <button onclick="copyText('머니박스 홍대점')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文 (머니박스 홍대점)
+          </button>
+        </div>
+
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="spot">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">採買</span>
+              <span class="text-[11px] text-slate-400">Day 2</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">Olive Young</h3>
+            <p class="text-xs text-slate-500 mt-0.5">減肥保健品、測試用小包裝面膜</p>
+          </div>
+          <button onclick="copyText('올리브영 홍대')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文 (올리브영 홍대)
+          </button>
+        </div>
+
+        <div class="spot-card bg-white rounded-2xl border border-mist-200 p-4 shadow-sm flex flex-col justify-between gap-3" data-category="spot">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist-100 text-mist-700">採買補給</span>
+              <span class="text-[11px] text-slate-400">Day 2</span>
+            </div>
+            <h3 class="text-sm font-bold text-mist-800">Daiso 大創</h3>
+            <p class="text-xs text-slate-500 mt-0.5">買 1～2 件發熱衣（約 3,000～5,000 韓元）</p>
+          </div>
+          <button onclick="copyText('다이소 홍대')" class="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-mist-700 bg-mist-50 hover:bg-mist-100 border border-mist-200 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製韓文 (다이소 홍대)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 4: 打包清單 ==================== -->
+    <section id="tab-packing" class="tab-panel space-y-5" role="tabpanel">
+      <!-- 進度條與行李分配提醒 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="md:col-span-2 bg-white rounded-2xl border border-mist-200 p-5 shadow-sm flex flex-col justify-center">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-bold text-mist-800">打包準備進度</h2>
+            <span id="pack-progress-text" class="text-xs font-semibold text-mist-600">0 / 13 (0%)</span>
+          </div>
+          <div class="w-full h-2.5 bg-mist-100 rounded-full overflow-hidden">
+            <div id="pack-progress-bar" class="h-full bg-mist-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="mt-3 flex justify-end">
+            <button id="reset-pack-btn" class="text-xs text-slate-400 hover:text-mist-600 transition-colors">重設勾選狀態</button>
+          </div>
+        </div>
+
+        <div class="bg-mist-600 text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <p class="text-xs font-semibold text-mist-100 flex items-center gap-1.5 mb-1.5">
+              <i data-lucide="luggage" class="w-3.5 h-3.5"></i> 行李分配提醒
+            </p>
+            <p class="text-xs leading-relaxed text-white/95">
+              去程共用 <span class="font-bold">15 KG</span>（「箱裝箱」把登機箱塞在朋友大箱內）；回程共用 <span class="font-bold">30 KG</span>，分開託運／帶回。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 最終極簡打包分配表 (3 欄式) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4" id="packing-lists">
+        <!-- 欄 1: 出發當天穿在身上 -->
+        <div class="bg-white rounded-2xl border border-mist-200 p-5 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-mist-800 pb-2 border-b border-mist-100 flex items-center gap-2">
+            <i data-lucide="shirt" class="w-4 h-4 text-mist-600"></i> 出發當天穿在身上（1/29 搭機）
+          </h3>
+          <div class="space-y-2.5" id="list-wear"></div>
+        </div>
+
+        <!-- 欄 2: 行李箱內打包 -->
+        <div class="bg-white rounded-2xl border border-mist-200 p-5 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-mist-800 pb-2 border-b border-mist-100 flex items-center gap-2">
+            <i data-lucide="briefcase" class="w-4 h-4 text-mist-600"></i> 行李箱內打包
+          </h3>
+          <div class="space-y-2.5" id="list-bag"></div>
+        </div>
+
+        <!-- 欄 3: 韓國當地採買補給 -->
+        <div class="bg-white rounded-2xl border border-mist-200 p-5 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-mist-800 pb-2 border-b border-mist-100 flex items-center gap-2">
+            <i data-lucide="shopping-bag" class="w-4 h-4 text-mist-600"></i> 韓國當地採買補給
+          </h3>
+          <div class="space-y-2.5" id="list-buy"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 5: 備忘錄 ==================== -->
+    <section id="tab-notes" class="tab-panel space-y-4" role="tabpanel">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-amber-200 p-5 shadow-sm">
+          <h2 class="text-sm font-bold text-amber-800 flex items-center gap-2 mb-2">
+            <i data-lucide="calendar-check" class="w-4 h-4"></i> 重要預約提醒
+          </h2>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            Day 2（1/30 週六）<span class="font-bold text-amber-800">11:00</span> 剪髮預約：<br>
+            <span class="font-semibold">에이메르헤어 연남</span> (Aimer Hair Yeonnam)
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-mist-200 p-5 shadow-sm">
+          <h2 class="text-sm font-bold text-mist-800 flex items-center gap-2 mb-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-mist-600"></i> 購物測試與順序提醒
+          </h2>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            <span class="font-semibold text-mist-800">Olive Young</span> 與 <span class="font-semibold text-mist-800">大創</span> 採買時機已調整至「<span class="font-semibold">剪完頭髮、吃完清淡午餐後</span>」，可安排在望遠市場前或後；先買小包裝面膜實測，確認好用的款式最後幾天再大採購。
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-mist-200 p-5 shadow-sm">
+        <h2 class="text-sm font-bold text-mist-800 flex items-center gap-2 mb-2">
+          <i data-lucide="credit-card" class="w-4 h-4 text-mist-600"></i> 深夜刷卡提醒
+        </h2>
+        <p class="text-sm text-slate-700 leading-relaxed">
+          海外刷卡偶爾會遇到端末機拒刷，建議隨身攜帶備用信用卡與少量韓元現金以備不時之需。
+        </p>
+      </div>
+      </div>
+
+      <!-- 自由筆記區 (localStorage 自動儲存) -->
+      <div class="bg-white rounded-2xl border border-mist-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-mist-800 flex items-center gap-2">
+            <i data-lucide="notebook-pen" class="w-4 h-4 text-mist-600"></i> 其他待補充筆記
+          </h2>
+          <span id="note-saved-badge" class="text-[11px] text-slate-400">自動儲存於瀏覽器</span>
+        </div>
+        <textarea id="custom-note-area" rows="8" placeholder="在這裡輸入你想記下的店家、待辦事項或提醒..."
+          class="w-full rounded-xl border border-mist-200 bg-mist-50/50 p-3.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-mist-300 resize-y"></textarea>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-4xl w-full mx-auto px-4 py-6 text-center text-xs text-mist-600/80">
+    2027 首爾冬日之旅 • 1/29 – 2/5
+  </footer>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toast" class="toast bg-mist-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-1.5">
+    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+    <span id="toast-msg">已複製到剪貼簿</span>
+  </div>
+
+  <script>
+    // 初始化圖示
+    lucide.createIcons();
+
+    // ========== 分頁切換邏輯 ==========
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach(b => {
+          b.classList.remove('active', 'border-mist-600', 'text-mist-800');
+          b.classList.add('border-transparent', 'text-slate-500');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('active', 'border-mist-600', 'text-mist-800');
+        btn.classList.remove('border-transparent', 'text-slate-500');
+        btn.setAttribute('aria-selected', 'true');
+
+        tabPanels.forEach(p => p.classList.remove('active'));
+        document.getElementById(`tab-${target}`).classList.add('active');
+      });
+    });
+
+    // ========== 美食清單篩選 ==========
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const spotCards = document.querySelectorAll('.spot-card');
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const filter = btn.dataset.filter;
+        filterBtns.forEach(b => {
+          b.classList.remove('bg-mist-600', 'text-white');
+          b.classList.add('bg-white', 'text-mist-700', 'border', 'border-mist-200');
+        });
+        btn.classList.add('bg-mist-600', 'text-white');
+        btn.classList.remove('bg-white', 'text-mist-700', 'border', 'border-mist-200');
+
+        spotCards.forEach(card => {
+          if (filter === 'all' || card.dataset.category === filter) {
+            card.style.display = 'flex';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    });
+
+    // ========== 一鍵複製 + Toast ==========
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    function copyText(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`已複製：${text}`);
+      } catch (e) {
+        showToast('複製失敗，請手動選取');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // ========== 打包清單資料 (對應 image_6ac577.png) ==========
+    const packingData = {
+      wear: [
+        { id: 'w1', layer: '貼身層', title: '發熱衣 1 件', desc: '' },
+        { id: 'w2', layer: '中層上衣', title: '大學 T 1 件', desc: '體積最大的直接穿身上，機上也好睡' },
+        { id: 'w3', layer: '外層外套', title: '長版羽絨外套 或 防風厚羊毛大衣 1 件', desc: '' },
+        { id: 'w4', layer: '下身', title: '長褲 1 件', desc: '' },
+        { id: 'w5', layer: '配件', title: '圍巾', desc: '放隨身包，機上可當小被子或靠枕' },
+      ],
+      bag: [
+        { id: 'b1', layer: '貼身層', title: '發熱衣 1～2 件', desc: '' },
+        { id: 'b2', layer: '中層上衣', title: '針織衫 2 件', desc: '好摺疊、不佔空間' },
+        { id: 'b3', layer: '外層外套', title: '0 件', desc: '完全不佔行李箱空間' },
+        { id: 'b4', layer: '下身', title: '長褲 1～2 件 + 貼身內搭褲 2 件', desc: '' },
+        { id: 'b5', layer: '配件', title: '毛帽、觸控手套、厚襪子（4～5 雙）', desc: '' },
+      ],
+      buy: [
+        { id: 's1', layer: '貼身層', title: '韓國大創（Daiso）買 1～2 件發熱衣', desc: '每件約 3,000～5,000 韓元，非常便宜好穿' },
+        { id: 's2', layer: '中層上衣', title: '視逛街戰利品決定', desc: '' },
+        { id: 's3', layer: '配件', title: '暖暖包', desc: '若缺暖暖包，大創或超商隨處可買' },
+      ]
+    };
+
+    const PACK_STORAGE_KEY = 'seoul_2027_packing_state_v1';
+    let packState = {};
+    try {
+      packState = JSON.parse(localStorage.getItem(PACK_STORAGE_KEY)) || {};
+    } catch (e) {
+      packState = {};
+    }
+
+    function renderPackingList(containerId, items) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = items.map(item => {
+        const checked = packState[item.id] ? 'checked' : '';
+        return `
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-mist-100 hover:bg-mist-50 cursor-pointer transition-colors">
+            <input type="checkbox" class="pack-checkbox mt-1 w-4 h-4 rounded border-mist-300 text-mist-600 focus:ring-mist-500" data-id="${item.id}" ${checked} />
+            <div class="flex-1 min-w-0">
+              <span class="block text-[10px] font-semibold text-mist-500">${item.layer}</span>
+              <span class="pack-title block text-sm font-medium text-slate-800">${item.title}</span>
+              ${item.desc ? `<span class="pack-desc block text-xs text-slate-500 mt-0.5">${item.desc}</span>` : ''}
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function updatePackingProgress() {
+      const allIds = [...packingData.wear, ...packingData.bag, ...packingData.buy].map(i => i.id);
+      const checkedCount = allIds.filter(id => packState[id]).length;
+      const pct = Math.round((checkedCount / allIds.length) * 100);
+      document.getElementById('pack-progress-text').textContent = `${checkedCount} / ${allIds.length} (${pct}%)`;
+      document.getElementById('pack-progress-bar').style.width = `${pct}%`;
+    }
+
+    renderPackingList('list-wear', packingData.wear);
+    renderPackingList('list-bag', packingData.bag);
+    renderPackingList('list-buy', packingData.buy);
+    updatePackingProgress();
+
+    document.getElementById('packing-lists').addEventListener('change', (e) => {
+      if (e.target.classList.contains('pack-checkbox')) {
+        const id = e.target.dataset.id;
+        packState[id] = e.target.checked;
+        localStorage.setItem(PACK_STORAGE_KEY, JSON.stringify(packState));
+        updatePackingProgress();
+      }
+    });
+
+    document.getElementById('reset-pack-btn').addEventListener('click', () => {
+      packState = {};
+      localStorage.removeItem(PACK_STORAGE_KEY);
+      document.querySelectorAll('.pack-checkbox').forEach(cb => cb.checked = false);
+      updatePackingProgress();
+      showToast('已重設打包清單');
+    });
+
+    // ========== 備忘錄自動儲存 ==========
+    const NOTE_STORAGE_KEY = 'seoul_2027_custom_note_v1';
+    const noteArea = document.getElementById('custom-note-area');
+    const savedBadge = document.getElementById('note-saved-badge');
+
+    noteArea.value = localStorage.getItem(NOTE_STORAGE_KEY) || '';
+    let saveTimer;
+    noteArea.addEventListener('input', () => {
+      savedBadge.textContent = '儲存中...';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        localStorage.setItem(NOTE_STORAGE_KEY, noteArea.value);
+        savedBadge.textContent = '已自動儲存';
+      }, 300);
+    });
+  </script>
+</body>
+</html>
